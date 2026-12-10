@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Student Attendance</title>
+<meta name="claude:search" content="A classroom attendance app. A teacher adds students, picks a date, marks each student Present, Absent or On Duty, and sees daily counts. A report tab shows each student's attendance percentage and flags those under 75%. Similar to an attendance register or roll call sheet.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1c2430;--mu:#657083;--bd:#dde1e8;--pr:#2f5fd0;--pt:#fff;--ok:#1f8a4c;--okb:#dff3e7;--no:#c43a3a;--nob:#fbe3e3;--od:#a86a00;--odb:#fdf0d4;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181f;--card:#1d232d;--tx:#e8ecf2;--mu:#98a2b3;--bd:#2f3745;--pr:#6b93f0;--pt:#10141b;--ok:#5fd08a;--okb:#16352a;--no:#ff8a8a;--nob:#3b1f21;--od:#f0b94d;--odb:#3a2e14;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14181f;--card:#1d232d;--tx:#e8ecf2;--mu:#98a2b3;--bd:#2f3745;--pr:#6b93f0;--pt:#10141b;--ok:#5fd08a;--okb:#16352a;--no:#ff8a8a;--nob:#3b1f21;--od:#f0b94d;--odb:#3a2e14;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 2px}
+.sub{color:var(--mu);font-size:14px;margin-bottom:12px}
+input,textarea,button{font:inherit;color:inherit}
+input,textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+.tabs{display:flex;gap:6px;margin:12px 0;background:var(--card);padding:4px;border-radius:12px;border:1px solid var(--bd)}
+.tabs button{flex:1;border:0;background:none;padding:9px;border-radius:9px;cursor:pointer;color:var(--mu);font-weight:600}
+.tabs button.on{background:var(--pr);color:var(--pt)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1}
+.btn{border:1px solid var(--bd);background:var(--card);padding:9px 12px;border-radius:10px;cursor:pointer;font-weight:600}
+.btn.pri{background:var(--pr);color:var(--pt);border-color:var(--pr)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.stats div{background:var(--bg);border-radius:10px;padding:8px 4px}
+.stats b{display:block;font-size:20px}
+.stats span{font-size:12px;color:var(--mu)}
+.st{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--bd)}
+.st:last-child{border-bottom:0}
+.rn{width:56px;color:var(--mu);font-size:13px;flex:none;overflow:hidden;text-overflow:ellipsis}
+.nm{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.seg{display:flex;gap:4px;flex:none}
+.seg button{width:40px;height:40px;border:1px solid var(--bd);background:var(--card);border-radius:10px;cursor:pointer;font-weight:700}
+.seg .P.on{background:var(--okb);color:var(--ok);border-color:var(--ok)}
+.seg .A.on{background:var(--nob);color:var(--no);border-color:var(--no)}
+.seg .O.on{background:var(--odb);color:var(--od);border-color:var(--od)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{color:var(--mu);font-weight:600}
+.low{color:var(--no);font-weight:700}
+.empty{color:var(--mu);text-align:center;padding:20px 8px}
+.hide{display:none}
+label{font-size:13px;color:var(--mu)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Student Attendance</h1>
+  <div class="sub">Mark, review and report. Saved on this device.</div>
+  <input id="cls" placeholder="Class / subject name (e.g. B.Sc Data Analytics, R Programming)" aria-label="Class name">
+  <div class="tabs" role="tablist">
+    <button data-t="mark" class="on">Mark</button>
+    <button data-t="students">Students</button>
+    <button data-t="report">Report</button>
+  </div>
+
+  <section id="mark">
+    <div class="card">
+      <div class="row">
+        <div><label for="dt">Date</label><input type="date" id="dt"></div>
+        <div><label for="q">Search</label><input id="q" placeholder="Name or roll no."></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="allP">All present</button>
+        <button class="btn" id="allA">All absent</button>
+        <button class="btn" id="clr">Clear</button>
+      </div>
+    </div>
+    <div class="card"><div class="stats" id="stats"></div></div>
+    <div class="card" id="list"></div>
+    <div class="row"><button class="btn pri" id="cpDay">Copy today’s summary</button></div>
+  </section>
+
+  <section id="students" class="hide">
+    <div class="card">
+      <label for="bulk">Add students, one per line as “roll, name” (roll is optional)</label>
+      <textarea id="bulk" rows="6" placeholder="101, Anitha R&#10;102, Karthik S&#10;Divya M"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="btn pri" id="addB">Add students</button>
+        <button class="btn" id="demo">Load sample</button>
+      </div>
+    </div>
+    <div class="card" id="slist"></div>
+  </section>
+
+  <section id="report" class="hide">
+    <div class="card">
+      <div class="row"><div><b id="rsess"></b><div class="sub" style="margin:0">Students under 75% are highlighted.</div></div>
+      <button class="btn pri" id="cpCsv" style="flex:none">Copy CSV</button></div>
+    </div>
+    <div class="card tw" id="rtab"></div>
+    <textarea id="out" class="hide" rows="8" readonly aria-label="Copied text"></textarea>
+  </section>
+</div>
+<script>
+const KEY='attendance-app-v1';
+let S={cls:'',students:[],records:{}};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const todayISO=()=>new Date().toLocaleDateString('en-CA');
+$('dt').value=todayISO();
+$('cls').value=S.cls||'';
+$('cls').oninput=e=>{S.cls=e.target.value;save()};
+const day=()=>S.records[$('dt').value]||{};
+
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['mark','students','report'].forEach(t=>$(t).classList.toggle('hide',t!==b.dataset.t));
+  render();
+});
+
+function renderMark(){
+  const d=day(),q=$('q').value.trim().toLowerCase();
+  let c={P:0,A:0,O:0,U:0};
+  S.students.forEach(s=>{const v=d[s.id];c[v||'U']++});
+  $('stats').innerHTML=`<div><b>${c.P}</b><span>Present</span></div><div><b>${c.A}</b><span>Absent</span></div><div><b>${c.O}</b><span>On duty</span></div><div><b>${c.U}</b><span>Unmarked</span></div>`;
+  if(!S.students.length){$('list').innerHTML='<div class="empty">No students yet. Add them in the Students tab.</div>';return}
+  const rows=S.students.filter(s=>!q||(s.name+' '+s.roll).toLowerCase().includes(q));
+  $('list').innerHTML=rows.length?rows.map(s=>{const v=d[s.id];
+    return `<div class="st"><div class="rn">${esc(s.roll||'')}</div><div class="nm">${esc(s.name)}</div><div class="seg" data-id="${s.id}">
+    <button class="P ${v==='P'?'on':''}" data-v="P" aria-label="Present">P</button>
+    <button class="A ${v==='A'?'on':''}" data-v="A" aria-label="Absent">A</button>
+    <button class="O ${v==='O'?'on':''}" data-v="O" aria-label="On duty">OD</button></div></div>`}).join(''):'<div class="empty">No match.</div>';
+}
+$('list').onclick=e=>{
+  const b=e.target.closest('button[data-v]');if(!b)return;
+  const id=b.parentNode.dataset.id,k=$('dt').value;
+  S.records[k]=S.records[k]||{};
+  if(S.records[k][id]===b.dataset.v)delete S.records[k][id];else S.records[k][id]=b.dataset.v;
+  if(!Object.keys(S.records[k]).length)delete S.records[k];
+  save();renderMark();
+};
+function setAll(v){
+  const k=$('dt').value;S.records[k]=S.records[k]||{};
+  S.students.forEach(s=>{if(v)S.records[k][s.id]=v;else delete S.records[k][s.id]});
+  if(!Object.keys(S.records[k]).length)delete S.records[k];
+  save();renderMark();
+}
+$('allP').onclick=()=>setAll('P');$('allA').onclick=()=>setAll('A');
+$('clr').onclick=()=>{if($('clr').dataset.arm){$('clr').dataset.arm='';$('clr').textContent='Clear';setAll(null)}else{$('clr').dataset.arm=1;$('clr').textContent='Tap again to clear';setTimeout(()=>{$('clr').dataset.arm='';$('clr').textContent='Clear'},2500)}};
+$('dt').onchange=renderMark;$('q').oninput=renderMark;
+
+function show(text){
+  const o=$('out');o.classList.remove('hide');o.value=text;o.select();
+  try{navigator.clipboard.writeText(text)}catch(e){}
+}
+$('cpDay').onclick=()=>{
+  const d=day(),k=$('dt').value,ab=S.students.filter(s=>d[s.id]==='A'),od=S.students.filter(s=>d[s.id]==='O');
+  const n=s=>(s.roll?s.roll+' ':'')+s.name;
+  const cnt=v=>S.students.filter(s=>d[s.id]===v).length;
+  const t=`Attendance – ${S.cls||'Class'} – ${k}\nPresent: ${cnt('P')}, Absent: ${cnt('A')}, On duty: ${cnt('O')}, Total: ${S.students.length}\nAbsent: ${ab.map(n).join('; ')||'None'}\nOn duty: ${od.map(n).join('; ')||'None'}`;
+  document.querySelector('.tabs button[data-t=report]').click();show(t);
+};
+
+function renderStudents(){
+  $('slist').innerHTML=S.students.length?S.students.map(s=>`<div class="st"><div class="rn">${esc(s.roll||'')}</div><div class="nm">${esc(s.name)}</div><button class="btn sm" data-del="${s.id}">Remove</button></div>`).join(''):'<div class="empty">No students added.</div>';
+}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function addLines(txt){
+  txt.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{
+    const i=l.indexOf(',');
+    const roll=i>-1?l.slice(0,i).trim():'',name=i>-1?l.slice(i+1).trim():l;
+    if(name)S.students.push({id:uid(),roll,name});
+  });
+  save();renderStudents();
+}
+$('addB').onclick=()=>{addLines($('bulk').value);$('bulk').value=''};
+$('demo').onclick=()=>addLines('101, Anitha R\n102, Karthik S\n103, Divya M\n104, Mohammed F\n105, Priya L');
+$('slist').onclick=e=>{
+  const b=e.target.closest('[data-del]');if(!b)return;
+  if(b.dataset.arm){const id=b.dataset.del;S.students=S.students.filter(s=>s.id!==id);Object.values(S.records).forEach(r=>delete r[id]);save();renderStudents()}
+  else{b.dataset.arm=1;b.textContent='Confirm?'}
+};
+
+function stats(){
+  const dates=Object.keys(S.records).sort();
+  const rows=S.students.map(s=>{
+    let p=0,a=0,o=0;
+    dates.forEach(k=>{const v=S.records[k][s.id];if(v==='P')p++;else if(v==='A')a++;else if(v==='O')o++});
+    const t=p+a+o;return{s,p,a,o,t,pct:t?Math.round((p+o)/t*100):null};
+  });
+  return{dates,rows};
+}
+function renderReport(){
+  const{dates,rows}=stats();
+  $('rsess').textContent=`${dates.length} day${dates.length===1?'':'s'} recorded`;
+  $('rtab').innerHTML=rows.length?`<table><tr><th>Roll</th><th>Name</th><th>P</th><th>A</th><th>OD</th><th>%</th></tr>${rows.map(r=>`<tr><td>${esc(r.s.roll||'')}</td><td>${esc(r.s.name)}</td><td>${r.p}</td><td>${r.a}</td><td>${r.o}</td><td class="${r.pct!==null&&r.pct<75?'low':''}">${r.pct===null?'–':r.pct+'%'}</td></tr>`).join('')}</table>`:'<div class="empty">No data yet.</div>';
+}
+$('cpCsv').onclick=()=>{
+  const{rows}=stats(),q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  show(['Roll,Name,Present,Absent,OnDuty,Percent'].concat(rows.map(r=>[q(r.s.roll||''),q(r.s.name),r.p,r.a,r.o,r.pct===null?'':r.pct].join(','))).join('\n'));
+};
+function render(){renderMark();renderStudents();renderReport()}
+render();
+</script>
+</body>
+</html>
